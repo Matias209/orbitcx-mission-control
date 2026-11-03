@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reportes · Mission Control · OrbitCX</title>
+<link rel="icon" href="assets/img/favicon.svg">
+<!-- Estilos compartidos de la suite + estilos propios de Mission Control -->
+<link rel="stylesheet" href="../orbitcx-ui/v1/orbit.css">
+<link rel="stylesheet" href="assets/css/mission.css">
+<!-- Va en el <head> para aplicar el tema claro/oscuro antes de pintar la página -->
+<script src="../orbitcx-ui/v1/orbit.js"></script>
+</head>
+<body data-page="reportes">
+<div class="ox-app">
+  <!-- El menú lateral lo arma mission.js -->
+  <aside class="ox-side" id="ox-side"></aside>
+  <main class="ox-main">
+    <div id="encabezado"></div>
+    <div id="contenido"></div>
+    <footer class="ox-footer" id="pie"></footer>
+  </main>
+</div>
+<!-- Integración con Comet: sus datos y sus reglas de SLA (si la carpeta no está, el Panel lo avisa) -->
+<script src="../orbitcx-comet/assets/js/comet-data.js"></script>
+<script src="../orbitcx-comet/assets/js/comet-tickets.js"></script>
+<!-- Mission Control: datos, cálculos, Excel y por último las páginas -->
+<script src="assets/js/mission-data.js"></script>
+<script src="assets/js/mission-calculos.js"></script>
+<script src="assets/js/mission-excel.js"></script>
+<script src="assets/js/mission.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+/* =========================================================
+   MISSION CONTROL — Estilos propios del módulo
+   ---------------------------------------------------------
+   Lo general viene de orbitcx-ui/v1/orbit.css. Acá solo está
+   lo específico de Mission Control. Las clases empiezan con "mc-".
+   ========================================================= */
+
+#contenido { display: grid; gap: 18px; align-content: start; min-width: 0; }
+#contenido section { min-width: 0; }
+.mc-ayuda { font-size: 13px; margin: 0 0 12px; }
+.mc-dos-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.mc-ancho { grid-column: 1 / -1; }
+.mc-error {
+  margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 14px;
+  background: color-mix(in srgb, var(--ox-danger) 12%, var(--ox-surface));
+  border: 1px solid color-mix(in srgb, var(--ox-danger) 40%, var(--ox-border));
+}
+
+/* ---------- Panel ---------- */
+.mc-vivo { display: flex; align-items: center; gap: 8px; font: 500 12px var(--ox-font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ox-ok); }
+.mc-vivo small { color: var(--ox-faint); text-transform: none; letter-spacing: 0; }
+.mc-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--ox-ok); animation: mc-latido 1.6s ease-in-out infinite; }
+@keyframes mc-latido { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .mc-punto { animation: none; } }
+
+.mc-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+
+.mc-resumen-tickets { display: flex; gap: 16px; font-size: 13px; color: var(--ox-muted); margin-bottom: 10px; }
+.mc-resumen-tickets b { font: 600 18px var(--ox-font-display); }
+.mc-ticket {
+  display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center;
+  padding: 9px 0; border-top: 1px solid var(--ox-border); color: var(--ox-text); text-decoration: none; font-size: 13px;
+}
+.mc-ticket b { display: block; }
+.mc-ticket small { color: var(--ox-muted); }
+.mc-ticket .ox-mono:last-child { font-size: 12px; text-align: right; }
+
+.mc-semaforos { display: grid; gap: 8px; margin-top: 12px; }
+.mc-semaforo { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.mc-semaforo i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); flex: none; }
+.mc-semaforo b { display: block; }
+.mc-semaforo small { color: var(--ox-muted); }
+
+.mc-checklist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.mc-checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.mc-checklist input { margin-top: 3px; accent-color: var(--ox-accent); }
+.mc-checklist label:has(input:checked) { color: var(--ox-muted); text-decoration: line-through; }
+
+.mc-registro { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--ox-border); font-size: 13px; }
+.mc-registro:first-of-type { border-top: 0; }
+.mc-registro small { width: 100%; }
+
+/* ---------- Llamadas ---------- */
+.mc-importar, .mc-objetivos, .mc-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.mc-objetivos { grid-template-columns: 1fr; }
+.mc-importar input[type="file"] { padding: 7px; font-size: 13px; }
+
+.mc-grafico {
+  position: relative; display: flex; align-items: flex-end; gap: 4px; height: 200px;
+  padding-bottom: 20px; border-bottom: 1px solid var(--ox-border);
+}
+/* Línea punteada del objetivo */
+.mc-grafico::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(20px + (100% - 20px) * var(--objetivo) / 100);
+  border-top: 2px dashed var(--ox-faint);
+}
+.mc-columna-grafico { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+.mc-columna-grafico i { display: block; width: 100%; max-width: 22px; border-radius: 4px 4px 0 0; opacity: .85; }
+.mc-columna-grafico small { position: absolute; bottom: -20px; font: 400 10px var(--ox-font-mono); color: var(--ox-faint); }
+
+/* ---------- Canales ---------- */
+.mc-turno { width: 160px; }
+.mc-numero { width: 110px; }
+.mc-historial { min-width: 820px; }
+.mc-celda { display: inline-flex; align-items: center; gap: 6px; font: 500 12px var(--ox-font-mono); white-space: nowrap; }
+.mc-celda::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+
+/* ---------- Equipo ---------- */
+.mc-contador { min-width: 620px; }
+.mc-contador td.ox-mono { text-align: center; color: var(--ox-faint); }
+.mc-contador td.mc-con-valor { color: var(--ox-warn); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .mc-importar, .mc-campos { grid-template-columns: 1fr; }
+  .mc-dos-columnas, .mc-panel { grid-template-columns: 1fr; }
+  .mc-columna-grafico small { display: none; }
+}
