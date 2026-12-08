@@ -5,6 +5,8 @@
 
 **[Ver la demo en vivo](https://matias209.github.io/orbitcx-mission-control/)**
 
+![Captura de el panel de Mission Control](docs/captura.webp)
+
 ---
 
 ## El problema
