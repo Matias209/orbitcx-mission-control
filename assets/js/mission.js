@@ -497,7 +497,7 @@ function tarjetaEquipoHoy() {
     { nombre: 'En llamada', cantidad: vivo.enLlamada, color: 'var(--ox-mission)' },
     { nombre: 'Disponibles', cantidad: vivo.agentesConectados - vivo.enLlamada - vivo.enDescanso, color: 'var(--ox-constellation)' },
     { nombre: 'En descanso', cantidad: vivo.enDescanso, color: 'var(--ox-comet)' },
-    { nombre: 'Desconectados', cantidad: total - vivo.agentesConectados, color: 'rgba(255, 255, 255, .14)' }
+    { nombre: 'Desconectados', cantidad: total - vivo.agentesConectados, color: 'var(--ox-off)' }
   ];
   const novedades = leerAsistencia().filter(r => r.fecha === fechaHaceDias(0));
 
