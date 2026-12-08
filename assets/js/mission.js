@@ -183,11 +183,12 @@ function tarjetaIndicador({ titulo, icono, color, valor, detalle, estado = '', s
 }
 
 /* Gráfico de líneas: una curva por serie, con guías horizontales. */
-function graficoPorHora(series, desde) {
+function graficoPorHora(series, desde, horasDelDia) {
   const ancho = 640, alto = 210, izquierda = 30, arriba = 8, abajo = 26;
   const altoUtil = alto - arriba - abajo;
   const anchoUtil = ancho - izquierda - 8;
-  const cantidad = series[0].valores.length;
+  // El eje muestra el día completo, aunque las líneas lleguen solo hasta ahora
+  const cantidad = horasDelDia;
   const maximo = Math.ceil(Math.max(...series.flatMap(serie => serie.valores)) / 10) * 10;
 
   // Cuatro líneas guía con su valor
@@ -200,11 +201,12 @@ function graficoPorHora(series, desde) {
 
   // Una hora cada dos en el eje de abajo
   const paso = anchoUtil / (cantidad - 1);
-  const horas = series[0].valores.map((_, i) => i % 2 === 0
+  const horas = Array.from({ length: cantidad }, (_, i) => i % 2 === 0
     ? `<text class="mc-eje" x="${izquierda + i * paso}" y="${alto - 6}" text-anchor="middle">${desde + i}:00</text>` : '').join('');
 
   const lineas = series.map(serie => {
-    const puntos = aPuntos(serie.valores, { x: izquierda, y: arriba, ancho: anchoUtil, alto: altoUtil, minimo: 0, maximo });
+    const anchoHastaAhora = paso * (serie.valores.length - 1);
+    const puntos = aPuntos(serie.valores, { x: izquierda, y: arriba, ancho: anchoHastaAhora, alto: altoUtil, minimo: 0, maximo });
     const ultimo = puntos[puntos.length - 1];
     return `<path d="${curvaSuave(puntos)}" fill="none" stroke="${serie.color}" stroke-width="1.6"/>
       <circle cx="${ultimo[0]}" cy="${ultimo[1]}" r="3.5" fill="${serie.color}" stroke="var(--ox-bg)" stroke-width="1.5"/>`;
@@ -322,16 +324,45 @@ function armarEncabezado(pagina) {
 
 let simulacion = null; // el temporizador de la simulación en vivo
 
+/* Cuántas horas del día ya pasaron, según la hora de la computadora.
+   Los datos por hora llegan solo hasta ahora, así la demo parece en
+   vivo. Se dibujan al menos 2 horas, porque una línea necesita 2 puntos. */
+function horasTranscurridas() {
+  const horasDelDia = MISSION.porHora.llamadas.length;
+  const horasDesdeLaApertura = new Date().getHours() - MISSION.porHora.desde + 1;
+  return Math.max(2, Math.min(horasDelDia, horasDesdeLaApertura));
+}
+
+/* Los datos por hora recortados hasta la hora actual. */
+function porHoraHastaAhora() {
+  const hasta = horasTranscurridas();
+  const datos = MISSION.porHora;
+  return {
+    llamadas: datos.llamadas.slice(0, hasta),
+    whatsapp: datos.whatsapp.slice(0, hasta),
+    abandonadas: datos.abandonadas.slice(0, hasta)
+  };
+}
+
+/* Llamadas acumuladas hora a hora: [18, 47, 85...]. El último valor
+   es el total del día, así la tarjeta y el gráfico siempre coinciden. */
+function llamadasAcumuladas(llamadas) {
+  let total = 0;
+  return llamadas.map(cantidad => (total += cantidad));
+}
+
 function paginaPanel() {
   const vivo = MISSION.enVivo;
   const objetivos = leerObjetivos();
   const cumpleAtencion = vivo.atencionHoy >= objetivos.atencion;
   const cumpleTmo = vivo.tmoHoySeg <= objetivos.tmoSegundos;
+  const llamadasPorHora = porHoraHastaAhora().llamadas;
+  const acumuladas = llamadasAcumuladas(llamadasPorHora);
 
   return `
     <section class="ox-kpis mc-indicadores" aria-label="Indicadores de hoy">
       ${tarjetaIndicador({ id: 'mini-llamadas', titulo: 'Llamadas hoy', icono: 'llamadas', color: 'var(--ox-mission)',
-        valor: vivo.llamadasHoy, detalle: `${vivo.llamadasHoy - vivo.tendencia.llamadas[8]} en la última hora`, serie: vivo.tendencia.llamadas })}
+        valor: acumuladas.at(-1), detalle: `${llamadasPorHora.at(-1)} en la última hora`, serie: acumuladas })}
       ${tarjetaIndicador({ id: 'mini-atencion', titulo: 'Atención', icono: 'escudo', color: 'var(--ox-constellation)',
         valor: `${porcentaje(vivo.atencionHoy)}`, estado: cumpleAtencion ? 'bien' : 'mal',
         detalle: `${cumpleAtencion ? 'Cumple' : 'No cumple'} el objetivo de ${objetivos.atencion}%`, serie: vivo.tendencia.atencion })}
@@ -360,7 +391,7 @@ function paginaPanel() {
 }
 
 function tarjetaGrafico() {
-  const datos = MISSION.porHora;
+  const datos = porHoraHastaAhora();
   const series = [
     { nombre: 'Llamadas', color: 'var(--ox-mission)', valores: datos.llamadas },
     { nombre: 'WhatsApp', color: 'var(--ox-nebula)', valores: datos.whatsapp },
@@ -370,8 +401,8 @@ function tarjetaGrafico() {
 
   return `
     <section class="ox-card">
-      <div class="ox-card-head"><h3>${OrbitCX.icono('reportes')}Contactos por hora</h3><div class="mc-leyenda">${leyenda}</div></div>
-      ${graficoPorHora(series, datos.desde)}
+      <div class="ox-card-head mc-grafico-cabeza"><h3>${OrbitCX.icono('reportes')}Contactos por hora</h3><div class="mc-leyenda">${leyenda}</div></div>
+      ${graficoPorHora(series, MISSION.porHora.desde, MISSION.porHora.llamadas.length)}
     </section>`;
 }
 

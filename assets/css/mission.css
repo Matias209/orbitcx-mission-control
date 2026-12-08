@@ -150,7 +150,9 @@
   .mc-dos-columnas { grid-template-columns: 1fr; }
   .mc-indicadores { grid-template-columns: minmax(0, 1fr); }
   .mc-columna-grafico small { display: none; }
-  .mc-leyenda { display: none; }
+  /* La leyenda baja debajo del título en lugar de esconderse */
+  .mc-grafico-cabeza { flex-wrap: wrap; }
+  .mc-leyenda { width: 100%; gap: 6px 12px; }
   .mc-equipo { flex-direction: column; align-items: stretch; }
   .mc-anillo { margin: 0 auto; }
   .mc-tabla-simple th:nth-child(2), .mc-tabla-simple td:nth-child(2) { display: none; }

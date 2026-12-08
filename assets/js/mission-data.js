@@ -56,11 +56,11 @@ const MISSION = {
     esperaMasLargaSeg: 95,
     atencionHoy: 91.4,
     tmoHoySeg: 158,
-    llamadasHoy: 312,
 
-    /* Últimos 10 valores de cada indicador, para los minigráficos */
+    /* Últimos 10 valores de cada indicador, para los minigráficos.
+       Las llamadas no están acá: se calculan con "porHora" (más abajo),
+       así el total del día y el gráfico siempre coinciden. */
     tendencia: {
-      llamadas: [180, 198, 214, 231, 247, 262, 275, 288, 301, 312],
       atencion: [88.2, 89.0, 89.6, 90.1, 89.8, 90.4, 90.9, 91.2, 91.0, 91.4],
       tmoSeg:   [171, 169, 166, 167, 163, 161, 162, 160, 159, 158],
       enCola:   [2, 3, 2, 5, 6, 4, 3, 5, 4, 4]
@@ -68,7 +68,8 @@ const MISSION = {
   },
 
   /* ---------- Contactos por hora (gráfico del Panel) ----------
-     Un valor por hora, desde las 8:00 hasta las 20:00. */
+     Un valor por hora, desde las 8:00 hasta las 20:00. El Panel muestra
+     solo las horas que ya pasaron y con ellas calcula las llamadas de hoy. */
   porHora: {
     desde: 8,
     llamadas:    [18, 29, 38, 44, 41, 35, 30, 33, 39, 42, 36, 26, 15],
