@@ -1,87 +1,157 @@
 /* =========================================================
    MISSION CONTROL — Estilos propios del módulo
    ---------------------------------------------------------
-   Lo general viene de orbitcx-ui/v1/orbit.css. Acá solo está
-   lo específico de Mission Control. Las clases empiezan con "mc-".
+   Lo general (vidrio, tarjetas, tablas, botones) viene de
+   orbitcx-ui/v2/orbit.css. Acá solo está lo específico de
+   Mission Control. Las clases empiezan con "mc-".
+
+   Orden: general, Panel, Llamadas, Canales, Equipo y
+   pantallas chicas.
    ========================================================= */
 
 #contenido { display: grid; gap: 18px; align-content: start; min-width: 0; }
 #contenido section { min-width: 0; }
 .mc-ayuda { font-size: 13px; margin: 0 0 12px; }
+.mc-nota { margin: 10px 0 0; font-size: 12.5px; color: var(--ox-faint); }
+.ox-card-head .mc-nota { margin: 0; }
 .mc-dos-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
 .mc-ancho { grid-column: 1 / -1; }
 .mc-error {
-  margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 14px;
-  background: color-mix(in srgb, var(--ox-danger) 12%, var(--ox-surface));
-  border: 1px solid color-mix(in srgb, var(--ox-danger) 40%, var(--ox-border));
+  display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 14px;
+  border-radius: var(--ox-radius-sm); font-size: 13.5px;
+  background: rgba(245, 51, 63, .08); border-left: 2px solid var(--ox-danger);
 }
+.mc-error .ox-icon { color: var(--ox-danger); }
+
 
 /* ---------- Panel ---------- */
-.mc-vivo { display: flex; align-items: center; gap: 8px; font: 500 12px var(--ox-font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ox-ok); }
-.mc-vivo small { color: var(--ox-faint); text-transform: none; letter-spacing: 0; }
-.mc-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--ox-ok); animation: mc-latido 1.6s ease-in-out infinite; }
-@keyframes mc-latido { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .mc-punto { animation: none; } }
 
-.mc-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
-
-.mc-resumen-tickets { display: flex; gap: 16px; font-size: 13px; color: var(--ox-muted); margin-bottom: 10px; }
-.mc-resumen-tickets b { font: 600 18px var(--ox-font-display); }
-.mc-ticket {
-  display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center;
-  padding: 9px 0; border-top: 1px solid var(--ox-border); color: var(--ox-text); text-decoration: none; font-size: 13px;
+/* Aviso "En vivo" del encabezado: el punto late despacio */
+.mc-vivo {
+  display: inline-flex; align-items: center; gap: 9px; height: 36px; padding: 0 14px; border-radius: 999px;
+  font-size: 13px; color: var(--ox-muted);
+  background: var(--ox-surface); border: 1px solid var(--ox-border);
+  backdrop-filter: var(--ox-blur); -webkit-backdrop-filter: var(--ox-blur);
 }
-.mc-ticket b { display: block; }
-.mc-ticket small { color: var(--ox-muted); }
-.mc-ticket .ox-mono:last-child { font-size: 12px; text-align: right; }
+.mc-punto { width: 7px; height: 7px; border-radius: 50%; background: var(--ox-ok); box-shadow: 0 0 8px var(--ox-ok); animation: mc-latido 2s ease-in-out infinite; }
+@keyframes mc-latido { 50% { opacity: .3; } }
 
-.mc-semaforos { display: grid; gap: 8px; margin-top: 12px; }
-.mc-semaforo { display: flex; gap: 10px; align-items: center; font-size: 13px; }
-.mc-semaforo i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); flex: none; }
-.mc-semaforo b { display: block; }
-.mc-semaforo small { color: var(--ox-muted); }
+/* Indicadores: valor a la izquierda y minigráfico a la derecha */
+.mc-indicadores { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mc-indicador-cuerpo { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.mc-indicador-cuerpo > div { min-width: 0; }
+.mc-indicador .ox-delta { display: block; }
+.mc-minigrafico { width: 46%; max-width: 150px; height: 46px; flex: none; overflow: visible; }
 
-.mc-checklist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+/* Filas del panel: el primer panel de cada fila es el más ancho */
+.mc-fila { display: grid; gap: 16px; align-items: start; }
+.mc-fila-media { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); }
+.mc-fila-baja { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+
+/* Gráfico de contactos por hora */
+.mc-leyenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--ox-muted); }
+.mc-leyenda span { display: flex; align-items: center; gap: 7px; }
+.mc-leyenda i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.mc-grafico-lineas { display: block; width: 100%; height: auto; overflow: visible; }
+.mc-guia { stroke: var(--ox-line); stroke-width: 1; }
+.mc-eje { fill: var(--ox-faint); font-size: 11px; font-family: var(--ox-font-body); }
+
+/* Tickets por vencer */
+.mc-resumen { margin: -4px 0 12px; font-size: 13px; color: var(--ox-muted); }
+.mc-ticket {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center;
+  color: var(--ox-text); text-decoration: none; transition: background .15s;
+}
+.mc-ticket:hover { background: rgba(255, 255, 255, .04); }
+.mc-ticket b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-vence { grid-row: span 2; font-size: 12.5px; font-weight: 500; color: var(--c); text-align: right; white-space: nowrap; }
+
+/* Checklist */
+.mc-checklist { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 9px; font-size: 13.5px; }
 .mc-checklist label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.mc-checklist input { margin-top: 3px; accent-color: var(--ox-accent); }
-.mc-checklist label:has(input:checked) { color: var(--ox-muted); text-decoration: line-through; }
+.mc-checklist input { margin-top: 3px; accent-color: var(--ox-brand); }
+.mc-checklist label:has(input:checked) { color: var(--ox-faint); text-decoration: line-through; }
 
-.mc-registro { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--ox-border); font-size: 13px; }
-.mc-registro:first-of-type { border-top: 0; }
-.mc-registro small { width: 100%; }
+/* Canales digitales: tabla simple, sin el marco de .ox-table */
+.mc-tabla-simple { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.mc-tabla-simple th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--ox-faint); padding: 0 10px 10px 0; }
+.mc-tabla-simple td { padding: 9px 10px 9px 0; border-top: 1px solid var(--ox-line); }
+.mc-tabla-simple td:first-child { font-weight: 500; }
+.mc-nivel { display: flex; align-items: center; gap: 10px; }
+.mc-nivel .ox-bar { flex: 1; min-width: 60px; }
+.mc-nivel span { width: 52px; text-align: right; font-size: 12.5px; }
+
+/* Equipo: anillo con los estados y la lista al costado */
+.mc-equipo { display: flex; align-items: center; gap: 22px; }
+.mc-anillo { position: relative; width: 120px; height: 120px; flex: none; }
+.mc-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.mc-anillo > div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.mc-anillo b { font-size: 26px; font-weight: 400; letter-spacing: -.03em; line-height: 1; }
+.mc-anillo small { color: var(--ox-muted); font-size: 12px; }
+.mc-estados { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; flex: 1; font-size: 13.5px; }
+.mc-estados li { display: flex; align-items: center; gap: 10px; color: var(--ox-muted); }
+.mc-estados i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.mc-estados b { margin-left: auto; color: var(--ox-text); font-weight: 500; }
+.mc-novedades { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ox-line); }
+
 
 /* ---------- Llamadas ---------- */
 .mc-importar, .mc-objetivos, .mc-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 .mc-objetivos { grid-template-columns: 1fr; }
 .mc-importar input[type="file"] { padding: 7px; font-size: 13px; }
+.mc-importar input[type="file"]::file-selector-button {
+  margin-right: 10px; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  font: 500 12.5px var(--ox-font-body); color: var(--ox-text);
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1);
+}
 
+/* Barras de % de atención por día, con la línea del objetivo */
 .mc-grafico {
   position: relative; display: flex; align-items: flex-end; gap: 4px; height: 200px;
-  padding-bottom: 20px; border-bottom: 1px solid var(--ox-border);
+  padding-bottom: 22px; border-bottom: 1px solid var(--ox-line);
 }
-/* Línea punteada del objetivo */
-.mc-grafico::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: calc(20px + (100% - 20px) * var(--objetivo) / 100);
-  border-top: 2px dashed var(--ox-faint);
+.mc-grafico::after {   /* línea punteada del objetivo */
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(22px + (100% - 22px) * var(--objetivo) / 100);
+  border-top: 1px dashed var(--ox-faint);
 }
 .mc-columna-grafico { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
-.mc-columna-grafico i { display: block; width: 100%; max-width: 22px; border-radius: 4px 4px 0 0; opacity: .85; }
-.mc-columna-grafico small { position: absolute; bottom: -20px; font: 400 10px var(--ox-font-mono); color: var(--ox-faint); }
+.mc-columna-grafico i { display: block; width: 100%; max-width: 14px; border-radius: 3px 3px 0 0; opacity: .75; }
+.mc-columna-grafico:hover i { opacity: 1; }
+.mc-columna-grafico small { position: absolute; bottom: -22px; font-size: 10.5px; color: var(--ox-faint); }
+
 
 /* ---------- Canales ---------- */
 .mc-turno { width: 160px; }
 .mc-numero { width: 110px; }
 .mc-historial { min-width: 820px; }
-.mc-celda { display: inline-flex; align-items: center; gap: 6px; font: 500 12px var(--ox-font-mono); white-space: nowrap; }
-.mc-celda::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.mc-celda { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; }
+.mc-celda::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+
 
 /* ---------- Equipo ---------- */
 .mc-contador { min-width: 620px; }
-.mc-contador td.ox-mono { text-align: center; color: var(--ox-faint); }
-.mc-contador td.mc-con-valor { color: var(--ox-warn); font-weight: 600; }
+.mc-cantidad { text-align: center; color: var(--ox-faint); }
+.mc-cantidad.mc-con-valor { color: var(--ox-warn); font-weight: 500; }
 
+
+/* ---------- Pantallas chicas ---------- */
+@media (max-width: 1280px) {
+  .mc-fila-media { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .mc-fila-media > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 1080px) {
+  .mc-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .mc-fila-media, .mc-fila-baja { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 640px) {
   .mc-importar, .mc-campos { grid-template-columns: 1fr; }
-  .mc-dos-columnas, .mc-panel { grid-template-columns: 1fr; }
+  .mc-dos-columnas { grid-template-columns: 1fr; }
+  .mc-indicadores { grid-template-columns: minmax(0, 1fr); }
   .mc-columna-grafico small { display: none; }
+  .mc-leyenda { display: none; }
+  .mc-equipo { flex-direction: column; align-items: stretch; }
+  .mc-anillo { margin: 0 auto; }
+  .mc-tabla-simple th:nth-child(2), .mc-tabla-simple td:nth-child(2) { display: none; }
 }

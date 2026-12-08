@@ -17,7 +17,10 @@ const MISSION = {
 
   empresa: 'Big Tower',
   area: 'Supervisión del Contact Center',
-  version: '1.0.0',
+  version: '2.0.0',
+
+  /* Persona que usa la demo: aparece en el saludo y al pie del menú */
+  supervisora: { nombre: 'Andrea Suárez', rol: 'Supervisora de turno' },
 
   /* ---------- Objetivos de llamadas ----------
      Se pueden cambiar desde la página Llamadas. */
@@ -48,11 +51,29 @@ const MISSION = {
   enVivo: {
     enCola: 4,
     agentesConectados: 5,
+    enLlamada: 3,
     enDescanso: 1,
     esperaMasLargaSeg: 95,
     atencionHoy: 91.4,
     tmoHoySeg: 158,
-    llamadasHoy: 312
+    llamadasHoy: 312,
+
+    /* Últimos 10 valores de cada indicador, para los minigráficos */
+    tendencia: {
+      llamadas: [180, 198, 214, 231, 247, 262, 275, 288, 301, 312],
+      atencion: [88.2, 89.0, 89.6, 90.1, 89.8, 90.4, 90.9, 91.2, 91.0, 91.4],
+      tmoSeg:   [171, 169, 166, 167, 163, 161, 162, 160, 159, 158],
+      enCola:   [2, 3, 2, 5, 6, 4, 3, 5, 4, 4]
+    }
+  },
+
+  /* ---------- Contactos por hora (gráfico del Panel) ----------
+     Un valor por hora, desde las 8:00 hasta las 20:00. */
+  porHora: {
+    desde: 8,
+    llamadas:    [18, 29, 38, 44, 41, 35, 30, 33, 39, 42, 36, 26, 15],
+    whatsapp:    [6, 9, 14, 17, 19, 16, 13, 15, 18, 21, 17, 12, 8],
+    abandonadas: [1, 2, 3, 4, 3, 2, 2, 2, 3, 4, 3, 2, 1]
   },
 
   /* ---------- Checklist del turno ---------- */

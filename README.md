@@ -1,9 +1,9 @@
-# 🛰️ Mission Control — Panel de supervisión del Contact Center
+# Mission Control: panel de supervisión del contact center
 
 > Parte de **OrbitCX**, una suite de herramientas para Customer Experience.
 > Mission Control es el planeta de la *operación*: la pantalla del supervisor para ver cómo va el día y actuar antes de que algo se complique.
 
-**[Ver demo en vivo →](https://matias209.github.io/orbitcx-mission-control/)**
+**[Ver la demo en vivo](https://matias209.github.io/orbitcx-mission-control/)**
 
 ---
 
@@ -15,7 +15,7 @@ El supervisor de un contact center arma su panorama del día con datos sueltos: 
 
 | Página | Qué hace |
 |---|---|
-| **Panel** | Indicadores del día, tickets de Comet en riesgo, semáforo de canales digitales, novedades del equipo y el checklist del turno con su racha |
+| **Panel** | Indicadores del día con su tendencia, contactos por hora, tickets de Comet por vencer, checklist del turno con su racha, demora de los canales digitales y estado del equipo |
 | **Llamadas** | Importa los CSV de la central y calcula % de atención y TMO **ponderados** por cola y por agente, desconexiones fuera del descanso y sesiones sin cerrar. La pestaña **Mes** muestra la tendencia de 30 días y el ranking |
 | **Canales digitales** | Carga del monitoreo por turno (mensajes sin responder y el más viejo), con semáforo y métricas por canal |
 | **Equipo** | Registro de asistencia y contador por agente, por semana o por mes |
@@ -55,7 +55,7 @@ Una versión real necesitaría:
 - **FileReader / fetch** para leer los CSV
 - **localStorage** para los registros de la demo (con un botón para restaurar los ejemplos)
 - **GitHub Pages** para publicarlo
-- **[OrbitCX UI](https://github.com/matias209/orbitcx-ui)**, el sistema de diseño compartido de la suite
+- **[OrbitCX UI](https://github.com/matias209/orbitcx-ui)**, el sistema de diseño compartido de la suite (versión `v2`)
 
 ## Cómo está organizado el código
 
@@ -88,13 +88,15 @@ Y se abre `http://localhost:8000/orbitcx-mission-control/`.
 
 ## La suite OrbitCX
 
-| Planeta | Qué hace |
-|---|---|
-| 🟣 **Nebula** | Base de conocimiento |
-| 🟠 **Comet** | Helpdesk de tickets con prioridad y SLA |
-| 🔵 **Mission Control** | Panel de supervisión (este repo) |
-| 🟡 **Constellation** | Puntaje y evaluación de agentes |
+| Módulo | Qué hace | Links |
+|---|---|---|
+| **Nebula** | Base de conocimiento | [Demo](https://matias209.github.io/orbitcx-nebula/) · [Código](https://github.com/matias209/orbitcx-nebula) |
+| **Comet** | Helpdesk de tickets con prioridad y SLA | [Demo](https://matias209.github.io/orbitcx-comet/) · [Código](https://github.com/matias209/orbitcx-comet) |
+| **Mission Control** | Panel de supervisión del contact center (este repo) | [Demo](https://matias209.github.io/orbitcx-mission-control/) · [Código](https://github.com/matias209/orbitcx-mission-control) |
+| **Constellation** | Puntaje y evaluación de agentes | [Demo](https://matias209.github.io/orbitcx-constellation/) · [Código](https://github.com/matias209/orbitcx-constellation) |
+
+La portada de la suite, con cómo se conectan los módulos, está en **[matias209.github.io/orbitcx-ui](https://matias209.github.io/orbitcx-ui/)**.
 
 ---
 
-Hecho por **Matías Samuel Díaz** · [Portfolio](https://matias209.github.io/portfolio/) · [LinkedIn](https://linkedin.com/in/matias-díaz-sánchez)
+Hecho por **Matías Samuel Díaz**. [Portfolio](https://matias209.github.io/portfolio/) | [LinkedIn](https://linkedin.com/in/matias-díaz-sánchez)

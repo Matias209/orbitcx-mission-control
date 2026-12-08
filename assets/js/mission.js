@@ -16,7 +16,7 @@
    Panel lo avisa y sigue funcionando.
 
    Orden del archivo:
-     1. Utilidades
+     1. Utilidades y gráficos (SVG hecho a mano, sin librerías)
      2. Datos guardados en el navegador
      3. Lista de páginas (arma el menú)
      4. Panel
@@ -93,11 +93,141 @@ async function copiarTexto(texto, boton) {
   const original = boton.textContent;
   try {
     await navigator.clipboard.writeText(texto);
-    boton.textContent = '✓ Copiado';
+    boton.textContent = 'Copiado';
   } catch (error) {
     boton.textContent = 'No se pudo copiar';
   }
   setTimeout(() => { boton.textContent = original; }, 1600);
+}
+
+
+/* Saludo según la hora: "Buen día", "Buenas tardes" o "Buenas noches". */
+function saludoDelDia() {
+  const hora = new Date().getHours();
+  if (hora < 12) return 'Buen día';
+  if (hora < 20) return 'Buenas tardes';
+  return 'Buenas noches';
+}
+
+/* Fecha de hoy como "lunes 8 de diciembre". */
+function fechaLarga() {
+  const hoy = new Date();
+  const dia = hoy.toLocaleDateString('es-UY', { weekday: 'long' });
+  const mes = hoy.toLocaleDateString('es-UY', { month: 'long' });
+  return `${dia} ${hoy.getDate()} de ${mes}`;
+}
+
+/* ---------- Gráficos ----------
+   Se dibujan con SVG. Primero se pasan los valores a puntos (x, y)
+   y después se unen con una curva suave. */
+
+/* Lleva una lista de valores a puntos dentro de un rectángulo. */
+function aPuntos(valores, caja) {
+  const { x, y, ancho, alto, minimo, maximo } = caja;
+  const paso = ancho / (valores.length - 1);
+  const rango = (maximo - minimo) || 1;
+  return valores.map((valor, i) => [
+    +(x + i * paso).toFixed(1),
+    +(y + alto - ((valor - minimo) / rango) * alto).toFixed(1)
+  ]);
+}
+
+/* Une los puntos con una curva suave (método Catmull-Rom): cada tramo
+   se curva mirando al punto anterior y al siguiente, así no hay picos. */
+function curvaSuave(puntos) {
+  let camino = `M ${puntos[0][0]} ${puntos[0][1]}`;
+  for (let i = 0; i < puntos.length - 1; i++) {
+    const anterior = puntos[i - 1] || puntos[i];
+    const actual = puntos[i];
+    const siguiente = puntos[i + 1];
+    const despues = puntos[i + 2] || siguiente;
+    const control1 = [actual[0] + (siguiente[0] - anterior[0]) / 6, actual[1] + (siguiente[1] - anterior[1]) / 6];
+    const control2 = [siguiente[0] - (despues[0] - actual[0]) / 6, siguiente[1] - (despues[1] - actual[1]) / 6];
+    camino += ` C ${control1.map(n => n.toFixed(1)).join(' ')} ${control2.map(n => n.toFixed(1)).join(' ')} ${siguiente.join(' ')}`;
+  }
+  return camino;
+}
+
+/* Minigráfico de área para un indicador. "id" tiene que ser único
+   en la página, porque lo usa el degradé de relleno. */
+function minigrafico(valores, color, id) {
+  const puntos = aPuntos(valores, { x: 0, y: 3, ancho: 150, alto: 40, minimo: Math.min(...valores), maximo: Math.max(...valores) });
+  const linea = curvaSuave(puntos);
+  const ultimo = puntos[puntos.length - 1];
+  return `
+    <svg class="mc-minigrafico" viewBox="0 0 150 46" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/>
+      </linearGradient></defs>
+      <path d="${linea} L 150 46 L 0 46 Z" fill="url(#${id})"/>
+      <path d="${linea}" fill="none" stroke="${color}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
+      <circle cx="${ultimo[0]}" cy="${ultimo[1]}" r="2.5" fill="${color}"/>
+    </svg>`;
+}
+
+/* Tarjeta de indicador con ícono, valor, detalle y minigráfico.
+   estado: 'bien' | 'mal' | '' (el color del detalle). */
+function tarjetaIndicador({ titulo, icono, color, valor, detalle, estado = '', serie, id, idValor = '', idDetalle = '' }) {
+  const claseDetalle = estado === 'bien' ? '' : estado === 'mal' ? 'is-down' : 'is-flat';
+  return `
+    <div class="ox-kpi mc-indicador" style="--c: ${color}">
+      <small>${OrbitCX.icono(icono)}${esc(titulo)}</small>
+      <div class="mc-indicador-cuerpo">
+        <div>
+          <b${idValor ? ` id="${idValor}"` : ''}>${valor}</b>
+          <span class="ox-delta ${claseDetalle}"${idDetalle ? ` id="${idDetalle}"` : ''}>${esc(detalle)}</span>
+        </div>
+        ${minigrafico(serie, color, id)}
+      </div>
+    </div>`;
+}
+
+/* Gráfico de líneas: una curva por serie, con guías horizontales. */
+function graficoPorHora(series, desde) {
+  const ancho = 640, alto = 210, izquierda = 30, arriba = 8, abajo = 26;
+  const altoUtil = alto - arriba - abajo;
+  const anchoUtil = ancho - izquierda - 8;
+  const cantidad = series[0].valores.length;
+  const maximo = Math.ceil(Math.max(...series.flatMap(serie => serie.valores)) / 10) * 10;
+
+  // Cuatro líneas guía con su valor
+  const guias = [0, 1, 2, 3, 4].map(n => {
+    const valor = (maximo / 4) * n;
+    const y = arriba + altoUtil - (valor / maximo) * altoUtil;
+    return `<line class="mc-guia" x1="${izquierda}" x2="${ancho}" y1="${y}" y2="${y}"/>
+      <text class="mc-eje" x="${izquierda - 8}" y="${y + 4}" text-anchor="end">${valor}</text>`;
+  }).join('');
+
+  // Una hora cada dos en el eje de abajo
+  const paso = anchoUtil / (cantidad - 1);
+  const horas = series[0].valores.map((_, i) => i % 2 === 0
+    ? `<text class="mc-eje" x="${izquierda + i * paso}" y="${alto - 6}" text-anchor="middle">${desde + i}:00</text>` : '').join('');
+
+  const lineas = series.map(serie => {
+    const puntos = aPuntos(serie.valores, { x: izquierda, y: arriba, ancho: anchoUtil, alto: altoUtil, minimo: 0, maximo });
+    const ultimo = puntos[puntos.length - 1];
+    return `<path d="${curvaSuave(puntos)}" fill="none" stroke="${serie.color}" stroke-width="1.6"/>
+      <circle cx="${ultimo[0]}" cy="${ultimo[1]}" r="3.5" fill="${serie.color}" stroke="var(--ox-bg)" stroke-width="1.5"/>`;
+  }).join('');
+
+  return `<svg class="mc-grafico-lineas" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Contactos por hora">${guias}${horas}${lineas}</svg>`;
+}
+
+/* Anillo con los estados del equipo: un arco por estado. */
+function anilloEquipo(estados) {
+  const total = estados.reduce((suma, estado) => suma + estado.cantidad, 0) || 1;
+  const radio = 54;
+  const circunferencia = 2 * Math.PI * radio;
+  const separacion = 3; // espacio entre arcos
+
+  let recorrido = 0;
+  return estados.filter(estado => estado.cantidad > 0).map(estado => {
+    const largo = (estado.cantidad / total) * circunferencia;
+    const arco = `<circle cx="66" cy="66" r="${radio}" fill="none" stroke="${estado.color}" stroke-width="6"
+      stroke-dasharray="${Math.max(largo - separacion, 0).toFixed(1)} ${circunferencia.toFixed(1)}" stroke-dashoffset="${(-recorrido).toFixed(1)}"/>`;
+    recorrido += largo;
+    return arco;
+  }).join('');
 }
 
 
@@ -149,33 +279,39 @@ const leerChecklist = () => leerGuardado('mission-checklist', () => {
    3. LISTA DE PÁGINAS
    ========================================================= */
 
+/* icon: nombre de un ícono de orbitcx-ui (ver OrbitCX.iconos) */
 const PAGINAS = [
-  { id: 'panel',    archivo: 'index.html',    icon: '🛰️', titulo: 'Panel',             bajada: 'Cómo va la operación ahora mismo.' },
-  { id: 'llamadas', archivo: 'llamadas.html', icon: '📞', titulo: 'Llamadas',          bajada: 'Importá el reporte de la central y compará contra los objetivos.' },
-  { id: 'canales',  archivo: 'canales.html',  icon: '💬', titulo: 'Canales digitales', bajada: 'Monitoreo de redes y WhatsApp por turno.' },
-  { id: 'equipo',   archivo: 'equipo.html',   icon: '👥', titulo: 'Equipo',            bajada: 'Asistencia del equipo: faltas, llegadas tarde y home office.' },
-  { id: 'reportes', archivo: 'reportes.html', icon: '📋', titulo: 'Reportes',          bajada: 'Resúmenes semanales listos para mandar por mail o bajar en Excel.' }
+  { id: 'panel',    archivo: 'index.html',    icon: 'panel',     titulo: 'Panel',             bajada: 'Cómo va la operación ahora mismo.' },
+  { id: 'llamadas', archivo: 'llamadas.html', icon: 'llamadas',  titulo: 'Llamadas',          bajada: 'Importe el reporte de la central y compárelo contra los objetivos.' },
+  { id: 'canales',  archivo: 'canales.html',  icon: 'canales',   titulo: 'Canales digitales', bajada: 'Monitoreo de redes y WhatsApp por turno.' },
+  { id: 'equipo',   archivo: 'equipo.html',   icon: 'equipo',    titulo: 'Equipo',            bajada: 'Asistencia del equipo: faltas, llegadas tarde y home office.' },
+  { id: 'reportes', archivo: 'reportes.html', icon: 'documento', titulo: 'Reportes',          bajada: 'Resúmenes semanales listos para mandar por mail o bajar en Excel.' }
 ];
 
 function armarMenu() {
   OrbitCX.shell({
     module: 'mission',
     title: 'Mission Control',
-    org: `${MISSION.empresa} · Supervisión`,
+    user: MISSION.supervisora,
     nav: PAGINAS.map(p => ({ icon: p.icon, label: p.titulo, href: p.archivo }))
   });
 }
 
-function armarEncabezado(pagina, acciones = '') {
+/* En el Panel el título es un saludo; en las demás, el nombre de la página. */
+function armarEncabezado(pagina) {
+  const esPanel = pagina.id === 'panel';
+  const titulo = esPanel ? `${saludoDelDia()}, ${MISSION.supervisora.nombre.split(' ')[0]}` : pagina.titulo;
+  const bajada = esPanel ? `Así está la operación de ${MISSION.empresa} hoy, ${fechaLarga()}.` : pagina.bajada;
+  const acciones = esPanel ? '<span class="mc-vivo"><i class="mc-punto"></i>En vivo (simulación)</span>' : '';
+
   document.getElementById('encabezado').innerHTML = `
+    <button class="ox-btn ox-btn-secondary ox-menu-btn" type="button" data-ox-menu>${OrbitCX.icono('menu')}Menú</button>
     <div class="ox-page-head">
       <div>
-        <button class="ox-btn ox-btn-secondary ox-menu-btn" type="button" data-ox-menu>☰ Menú</button>
-        <div class="ox-eyebrow">Mission Control · Supervisión</div>
-        <h1>${esc(pagina.titulo)}</h1>
-        <p>${esc(pagina.bajada)}</p>
+        <h1>${esc(titulo)}</h1>
+        <p>${esc(bajada)}</p>
       </div>
-      <div class="ox-row">${acciones}</div>
+      ${acciones}
     </div>`;
 }
 
@@ -189,32 +325,59 @@ let simulacion = null; // el temporizador de la simulación en vivo
 function paginaPanel() {
   const vivo = MISSION.enVivo;
   const objetivos = leerObjetivos();
+  const cumpleAtencion = vivo.atencionHoy >= objetivos.atencion;
+  const cumpleTmo = vivo.tmoHoySeg <= objetivos.tmoSegundos;
 
   return `
-    <div class="mc-vivo"><span class="mc-punto"></span> En vivo <small>(simulación)</small></div>
-    <div class="ox-kpis">
-      <div class="ox-kpi"><small>Llamadas hoy</small><b>${vivo.llamadasHoy}</b></div>
-      <div class="ox-kpi"><small>Atención hoy</small><b style="color:${colorObjetivo(vivo.atencionHoy, objetivos.atencion, true)}">${porcentaje(vivo.atencionHoy)}</b><span class="ox-muted">objetivo ${objetivos.atencion}%</span></div>
-      <div class="ox-kpi"><small>TMO hoy</small><b class="ox-mono" style="color:${colorObjetivo(vivo.tmoHoySeg, objetivos.tmoSegundos, false)}">${segundosAMinutos(vivo.tmoHoySeg)}</b><span class="ox-muted">objetivo ${segundosAMinutos(objetivos.tmoSegundos)}</span></div>
-      <div class="ox-kpi"><small>En cola</small><b id="vivoCola">${vivo.enCola}</b><span class="ox-muted" id="vivoEspera">espera máx. ${segundosAMinutos(vivo.esperaMasLargaSeg)}</span></div>
-      <div class="ox-kpi"><small>Agentes conectados</small><b>${vivo.agentesConectados}/${MISSION.agentes.length}</b><span class="ox-muted">${vivo.enDescanso} en descanso</span></div>
+    <section class="ox-kpis mc-indicadores" aria-label="Indicadores de hoy">
+      ${tarjetaIndicador({ id: 'mini-llamadas', titulo: 'Llamadas hoy', icono: 'llamadas', color: 'var(--ox-mission)',
+        valor: vivo.llamadasHoy, detalle: `${vivo.llamadasHoy - vivo.tendencia.llamadas[8]} en la última hora`, serie: vivo.tendencia.llamadas })}
+      ${tarjetaIndicador({ id: 'mini-atencion', titulo: 'Atención', icono: 'escudo', color: 'var(--ox-constellation)',
+        valor: `${porcentaje(vivo.atencionHoy)}`, estado: cumpleAtencion ? 'bien' : 'mal',
+        detalle: `${cumpleAtencion ? 'Cumple' : 'No cumple'} el objetivo de ${objetivos.atencion}%`, serie: vivo.tendencia.atencion })}
+      ${tarjetaIndicador({ id: 'mini-tmo', titulo: 'Tiempo medio (TMO)', icono: 'reloj', color: 'var(--ox-nebula)',
+        valor: segundosAMinutos(vivo.tmoHoySeg), estado: cumpleTmo ? 'bien' : 'mal',
+        detalle: `Objetivo: menos de ${segundosAMinutos(objetivos.tmoSegundos)}`, serie: vivo.tendencia.tmoSeg })}
+      ${tarjetaIndicador({ id: 'mini-cola', titulo: 'En cola', icono: 'equipo', color: 'var(--ox-comet)',
+        valor: vivo.enCola, idValor: 'vivoCola', idDetalle: 'vivoEspera',
+        detalle: `Espera máxima ${segundosAMinutos(vivo.esperaMasLargaSeg)}`, serie: vivo.tendencia.enCola })}
+    </section>
+
+    <div class="mc-fila mc-fila-media">
+      ${tarjetaGrafico()}
+      ${tarjetaTicketsComet()}
+      ${tarjetaChecklist()}
     </div>
 
-    <div class="mc-panel">
-      ${tarjetaTicketsComet()}
+    <div class="mc-fila mc-fila-baja">
       ${tarjetaCanales()}
-      ${tarjetaChecklist()}
       ${tarjetaEquipoHoy()}
     </div>
 
-    <div class="ox-row" style="justify-content:flex-end">
-      <button class="ox-btn ox-btn-ghost" type="button" id="restaurar">Restaurar datos de ejemplo</button>
+    <div class="ox-row" style="justify-content: flex-end">
+      <button class="ox-btn ox-btn-ghost is-small" type="button" id="restaurar">${OrbitCX.icono('recargar')}Restaurar datos de ejemplo</button>
     </div>`;
+}
+
+function tarjetaGrafico() {
+  const datos = MISSION.porHora;
+  const series = [
+    { nombre: 'Llamadas', color: 'var(--ox-mission)', valores: datos.llamadas },
+    { nombre: 'WhatsApp', color: 'var(--ox-nebula)', valores: datos.whatsapp },
+    { nombre: 'Abandonadas', color: 'var(--ox-danger)', valores: datos.abandonadas }
+  ];
+  const leyenda = series.map(serie => `<span><i style="--c: ${serie.color}"></i>${esc(serie.nombre)}</span>`).join('');
+
+  return `
+    <section class="ox-card">
+      <div class="ox-card-head"><h3>${OrbitCX.icono('reportes')}Contactos por hora</h3><div class="mc-leyenda">${leyenda}</div></div>
+      ${graficoPorHora(series, datos.desde)}
+    </section>`;
 }
 
 function tarjetaTicketsComet() {
   if (!cometDisponible) {
-    return `<section class="ox-card"><div class="ox-card-head"><h3>☄️ Tickets de Comet</h3></div>
+    return `<section class="ox-card"><div class="ox-card-head"><h3>${OrbitCX.icono('ticket')}Tickets de Comet</h3></div>
       <div class="ox-empty">No se encontró Comet. Para verlo, la carpeta orbitcx-comet tiene que estar al lado de esta.</div></section>`;
   }
 
@@ -224,21 +387,20 @@ function tarjetaTicketsComet() {
     .map(ticket => ({ ticket, sla: calcularSla(ticket) }))
     .filter(({ sla }) => sla.estado === 'riesgo' || sla.estado === 'vencido')
     .sort((a, b) => a.sla.restantes - b.sla.restantes);
+  const vencidos = urgentes.filter(u => u.sla.estado === 'vencido').length;
+
+  const lista = urgentes.slice(0, 4).map(({ ticket, sla }) => `
+    <li><a class="ox-item mc-ticket" href="../orbitcx-comet/ticket.html?id=${encodeURIComponent(ticket.id)}" style="--c: ${COLOR_SLA[sla.estado]}">
+      <b>${esc(ticket.asunto)}</b>
+      <span class="mc-vence">${esc(textoSla(sla))}</span>
+      <small>${esc(ticket.id)}, ${esc(nombreDelAgente(ticket.agente))}</small>
+    </a></li>`).join('');
 
   return `
     <section class="ox-card">
-      <div class="ox-card-head"><h3>☄️ Tickets que necesitan atención</h3><a href="../orbitcx-comet/index.html">Abrir Comet</a></div>
-      <div class="mc-resumen-tickets">
-        <span><b>${activos.length}</b> activos</span>
-        <span style="color:var(--ox-danger)"><b>${urgentes.filter(u => u.sla.estado === 'vencido').length}</b> vencidos</span>
-        <span style="color:var(--ox-warn)"><b>${urgentes.filter(u => u.sla.estado === 'riesgo').length}</b> en riesgo</span>
-      </div>
-      ${urgentes.slice(0, 5).map(({ ticket, sla }) => `
-        <a class="mc-ticket" href="../orbitcx-comet/ticket.html?id=${encodeURIComponent(ticket.id)}">
-          <span class="ox-mono ox-muted">${esc(ticket.id)}</span>
-          <span><b>${esc(ticket.asunto)}</b><small>${esc(nombreDelAgente(ticket.agente))}</small></span>
-          <span class="ox-mono" style="color:${COLOR_SLA[sla.estado]}">${esc(textoSla(sla))}</span>
-        </a>`).join('') || '<div class="ox-empty">Ningún ticket en riesgo. 🎉</div>'}
+      <div class="ox-card-head"><h3>${OrbitCX.icono('ticket')}Tickets por vencer</h3><a href="../orbitcx-comet/index.html">Abrir Comet</a></div>
+      <p class="mc-resumen">${activos.length} activos, <span style="color: var(--ox-danger)">${vencidos} vencidos</span> y <span style="color: var(--ox-warn)">${urgentes.length - vencidos} en riesgo</span>.</p>
+      ${lista ? `<ul class="ox-list">${lista}</ul>` : '<div class="ox-empty">Ningún ticket en riesgo.</div>'}
     </section>`;
 }
 
@@ -246,17 +408,27 @@ function tarjetaCanales() {
   const ultimo = [...leerMonitoreos()].sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
   if (!ultimo) return '';
 
+  const filas = MISSION.canales.map(canal => {
+    const [sinResponder, minutos] = ultimo.valores[canal] || [0, 0];
+    const color = COLORES_SEMAFORO[colorSemaforo(minutos)];
+    // La barra muestra la demora contra el límite del amarillo
+    const ancho = Math.min(100, (minutos / MISSION.semaforoMinutos.amarillo) * 100);
+    return `
+      <tr>
+        <td>${esc(canal)}</td>
+        <td>${sinResponder}</td>
+        <td><div class="mc-nivel"><div class="ox-bar" style="--w: ${ancho}%; --c: ${color}"><i></i></div><span style="color: ${color}">${minutos} min</span></div></td>
+      </tr>`;
+  }).join('');
+
   return `
-    <section class="ox-card">
-      <div class="ox-card-head"><h3>💬 Canales digitales</h3><a href="canales.html">Cargar monitoreo</a></div>
-      <small class="ox-muted">Último monitoreo: turno ${esc(ultimo.turno.toLowerCase())}, ${esc(diaYMes(ultimo.fecha))}</small>
-      <div class="mc-semaforos">
-        ${MISSION.canales.map(canal => {
-          const [sinResponder, minutos] = ultimo.valores[canal] || [0, 0];
-          const color = COLORES_SEMAFORO[colorSemaforo(minutos)];
-          return `<div class="mc-semaforo" style="--c:${color}"><i></i><span><b>${esc(canal)}</b><small>${sinResponder} sin responder · ${minutos} min</small></span></div>`;
-        }).join('')}
-      </div>
+    <section class="ox-card is-solid">
+      <div class="ox-card-head"><h3>${OrbitCX.icono('canales')}Canales digitales</h3><a href="canales.html">Cargar monitoreo</a></div>
+      <table class="mc-tabla-simple">
+        <thead><tr><th>Canal</th><th>Sin responder</th><th>Mensaje más viejo</th></tr></thead>
+        <tbody>${filas}</tbody>
+      </table>
+      <p class="mc-nota">Último monitoreo: turno ${esc(ultimo.turno.toLowerCase())} del ${esc(diaYMes(ultimo.fecha))}.</p>
     </section>`;
 }
 
@@ -277,8 +449,9 @@ function tarjetaChecklist() {
 
   return `
     <section class="ox-card" id="tarjetaChecklist">
-      <div class="ox-card-head"><h3>✅ Checklist del turno</h3><span class="ox-badge is-accent">🔥 ${racha} ${racha === 1 ? 'día' : 'días'} de racha</span></div>
-      <div class="ox-bar" style="--w:${avance}%"><i></i></div>
+      <div class="ox-card-head"><h3>${OrbitCX.icono('check')}Checklist del turno</h3><span class="mc-nota">${hechasHoy.length} de ${MISSION.checklist.length}</span></div>
+      <div class="ox-bar" style="--w: ${avance}%"><i></i></div>
+      <p class="mc-nota">${racha ? `Completo ${racha} ${racha === 1 ? 'día seguido' : 'días seguidos'}.` : 'Todavía no se completó hoy.'}</p>
       <ul class="mc-checklist">
         ${MISSION.checklist.map(tarea => `
           <li><label><input type="checkbox" data-tarea="${esc(tarea.id)}" ${hechasHoy.includes(tarea.id) ? 'checked' : ''}> ${esc(tarea.texto)}</label></li>`).join('')}
@@ -287,14 +460,32 @@ function tarjetaChecklist() {
 }
 
 function tarjetaEquipoHoy() {
-  const deHoy = leerAsistencia().filter(r => r.fecha === fechaHaceDias(0));
+  const vivo = MISSION.enVivo;
+  const total = MISSION.agentes.length;
+  const estados = [
+    { nombre: 'En llamada', cantidad: vivo.enLlamada, color: 'var(--ox-mission)' },
+    { nombre: 'Disponibles', cantidad: vivo.agentesConectados - vivo.enLlamada - vivo.enDescanso, color: 'var(--ox-constellation)' },
+    { nombre: 'En descanso', cantidad: vivo.enDescanso, color: 'var(--ox-comet)' },
+    { nombre: 'Desconectados', cantidad: total - vivo.agentesConectados, color: 'rgba(255, 255, 255, .14)' }
+  ];
+  const novedades = leerAsistencia().filter(r => r.fecha === fechaHaceDias(0));
 
   return `
-    <section class="ox-card">
-      <div class="ox-card-head"><h3>👥 Equipo hoy</h3><a href="equipo.html">Ver equipo</a></div>
-      ${deHoy.map(r => `
-        <div class="mc-registro"><b>${esc(nombreDelAgente(r.agente))}</b><span class="ox-chip">${esc(r.tipo)}</span><small class="ox-muted">${esc(r.comentario)}</small></div>`).join('')
-        || '<div class="ox-empty">Sin novedades de asistencia hoy.</div>'}
+    <section class="ox-card is-solid">
+      <div class="ox-card-head"><h3>${OrbitCX.icono('equipo')}Equipo hoy</h3><a href="equipo.html">Ver equipo</a></div>
+      <div class="mc-equipo">
+        <div class="mc-anillo">
+          <svg viewBox="0 0 132 132" aria-hidden="true">${anilloEquipo(estados)}</svg>
+          <div><b>${vivo.agentesConectados}/${total}</b><small>conectados</small></div>
+        </div>
+        <ul class="mc-estados">
+          ${estados.map(e => `<li><i style="--c: ${e.color}"></i>${esc(e.nombre)}<b>${e.cantidad}</b></li>`).join('')}
+        </ul>
+      </div>
+      <ul class="ox-list mc-novedades">
+        ${novedades.map(r => `<li class="ox-item"><b>${esc(nombreDelAgente(r.agente))}: ${esc(r.tipo.toLowerCase())}</b><small>${esc(r.comentario)}</small></li>`).join('')
+          || '<li class="ox-empty">Sin novedades de asistencia hoy.</li>'}
+      </ul>
     </section>`;
 }
 
@@ -328,7 +519,7 @@ function activarPanel() {
     enCola = Math.max(0, Math.min(9, enCola + Math.round(Math.random() * 2 - 1)));
     espera = enCola === 0 ? 0 : Math.max(10, espera + Math.round(Math.random() * 40 - 20));
     document.getElementById('vivoCola').textContent = enCola;
-    document.getElementById('vivoEspera').textContent = `espera máx. ${segundosAMinutos(espera)}`;
+    document.getElementById('vivoEspera').textContent = `Espera máxima ${segundosAMinutos(espera)}`;
   }, 4000);
 }
 
@@ -366,8 +557,8 @@ function vistaDia() {
         </div>
         <div class="ox-row">
           <button class="ox-btn ox-btn-secondary" type="button" id="cargarEjemplo">Usar archivos de ejemplo</button>
-          <a class="ox-btn ox-btn-ghost" href="${esc(MISSION.archivosEjemplo.llamadas)}" download>⬇ CSV de llamadas</a>
-          <a class="ox-btn ox-btn-ghost" href="${esc(MISSION.archivosEjemplo.conexiones)}" download>⬇ CSV de conexiones</a>
+          <a class="ox-btn ox-btn-ghost" href="${esc(MISSION.archivosEjemplo.llamadas)}" download>${OrbitCX.icono('descargar')}CSV de llamadas</a>
+          <a class="ox-btn ox-btn-ghost" href="${esc(MISSION.archivosEjemplo.conexiones)}" download>${OrbitCX.icono('descargar')}CSV de conexiones</a>
         </div>
         <div id="avisoImportar"></div>
       </section>
@@ -403,7 +594,7 @@ function mostrarResultadosLlamadas() {
       <td class="ox-mono" style="color:${colorObjetivo(r.tmoSeg, objetivos.tmoSegundos, false)}">${segundosAMinutos(r.tmoSeg)}</td></tr>`;
 
   contenedor.innerHTML = `
-    <p class="ox-muted">Mostrando: <b>${esc(cargaLlamadas.origen)}</b> · día ${esc(fecha ? diaYMes(fecha) : '—')}</p>
+    <p class="ox-muted" style="margin: 0">Mostrando ${esc(cargaLlamadas.origen)}, del día ${esc(fecha ? diaYMes(fecha) : '—')}.</p>
     <div class="ox-kpis">
       <div class="ox-kpi"><small>Recibidas</small><b>${total.recibidas}</b></div>
       <div class="ox-kpi"><small>Atención (ponderada)</small><b style="color:${colorObjetivo(total.atencion, objetivos.atencion, true)}">${porcentaje(total.atencion)}</b></div>
@@ -456,7 +647,7 @@ function leerArchivo(input) {
 }
 
 function avisoImportacion(mensaje) {
-  document.getElementById('avisoImportar').innerHTML = mensaje ? `<div class="mc-error">⚠️ ${esc(mensaje)}</div>` : '';
+  document.getElementById('avisoImportar').innerHTML = mensaje ? `<div class="mc-error">${OrbitCX.icono('alerta')}${esc(mensaje)}</div>` : '';
 }
 
 /* Valida y guarda en memoria lo que se importó. */
@@ -482,7 +673,7 @@ async function cargarArchivosDeEjemplo() {
     ]);
     procesarCsv(llamadas, conexiones, 'archivos de ejemplo');
   } catch (error) {
-    avisoImportacion('No se pudieron leer los archivos de ejemplo. ¿Abriste la página con un servidor local?');
+    avisoImportacion('No se pudieron leer los archivos de ejemplo. Abra la página con un servidor local (vea el README).');
   }
 }
 
@@ -604,7 +795,7 @@ function paginaCanales() {
       <div class="ox-grid" style="--min:200px">
         ${metricas.map(m => `
           <div class="ox-kpi"><small>${esc(m.canal)}</small><b>${m.promedio.toFixed(1).replace('.', ',')}</b>
-            <span class="ox-muted">sin responder en promedio · peor demora <b style="color:${COLORES_SEMAFORO[colorSemaforo(m.peorDemora)]}">${m.peorDemora} min</b></span></div>`).join('')}
+            <span class="ox-delta is-flat">sin responder en promedio. Peor demora: <span style="color: ${COLORES_SEMAFORO[colorSemaforo(m.peorDemora)]}">${m.peorDemora} min</span></span></div>`).join('')}
       </div>
     </section>
 
@@ -616,7 +807,7 @@ function paginaCanales() {
           <tr><td class="ox-mono">${esc(diaYMes(m.fecha))}</td><td>${esc(m.turno)}</td>
             ${MISSION.canales.map(canal => {
               const [sinResponder, minutos] = m.valores[canal] || [0, 0];
-              return `<td><span class="mc-celda" style="--c:${COLORES_SEMAFORO[colorSemaforo(minutos)]}">${sinResponder} · ${minutos} min</span></td>`;
+              return `<td><span class="mc-celda" style="--c: ${COLORES_SEMAFORO[colorSemaforo(minutos)]}">${sinResponder} en ${minutos} min</span></td>`;
             }).join('')}</tr>`).join('')}
         </tbody>
       </table></div>
@@ -680,7 +871,7 @@ function paginaEquipo() {
           <tbody>${MISSION.agentes.map(a => `
             <tr><td><b>${esc(a.nombre)}</b></td>${MISSION.tiposAsistencia.map(t => {
               const cantidad = contar(a.id, t);
-              return `<td class="ox-mono ${cantidad ? 'mc-con-valor' : ''}">${cantidad || '·'}</td>`;
+              return `<td class="mc-cantidad ${cantidad ? 'mc-con-valor' : ''}">${cantidad || '–'}</td>`;
             }).join('')}</tr>`).join('')}
           </tbody>
         </table></div>
@@ -694,7 +885,7 @@ function paginaEquipo() {
         <tbody>${registros.map(r => `
           <tr><td class="ox-mono">${esc(diaYMes(r.fecha))}</td><td><b>${esc(nombreDelAgente(r.agente))}</b></td>
             <td><span class="ox-chip">${esc(r.tipo)}</span></td><td>${esc(r.comentario)}</td>
-            <td><button class="ox-btn ox-btn-ghost" type="button" data-borrar="${esc(r.id)}">Borrar</button></td></tr>`).join('')
+            <td><button class="ox-btn ox-btn-ghost is-small" type="button" data-borrar="${esc(r.id)}" aria-label="Borrar registro">${OrbitCX.icono('borrar')}</button></td></tr>`).join('')
           || '<tr><td colspan="5" class="ox-empty">No hay registros.</td></tr>'}
         </tbody>
       </table></div>
@@ -787,7 +978,7 @@ function filasOperacion({ desde, hasta }) {
 function filasATexto(titulo, filas) {
   const [encabezado, ...resto] = filas;
   if (!resto.length) return `${titulo}\n\nSin registros en la semana.`;
-  return `${titulo}\n\n${resto.map(fila => fila.map((valor, i) => `${encabezado[i]}: ${valor}`).join(' · ')).join('\n')}`;
+  return `${titulo}\n\n${resto.map(fila => fila.map((valor, i) => `${encabezado[i]}: ${valor}`).join(', ')).join('\n')}`;
 }
 
 function tablaDeFilas(filas) {
@@ -809,7 +1000,7 @@ function paginaReportes() {
         <button class="ox-tab ${semanasAtras === 0 ? 'is-active' : ''}" type="button" data-semanas="0">Esta semana</button>
         <button class="ox-tab ${semanasAtras === 1 ? 'is-active' : ''}" type="button" data-semanas="1">Semana pasada</button>
       </div>
-      <button class="ox-btn ox-btn-primary" type="button" id="bajarExcel">⬇ Descargar Excel</button>
+      <button class="ox-btn ox-btn-primary" type="button" id="bajarExcel">${OrbitCX.icono('descargar')}Descargar Excel</button>
     </div>
     <p class="ox-muted" style="margin:0">Del ${esc(diaYMes(rango.desde))} al ${esc(diaYMes(rango.hasta))}</p>
 
@@ -827,7 +1018,7 @@ function paginaReportes() {
 
 function activarReportes() {
   const rango = rangoDeLaSemana();
-  const titulo = nombre => `${nombre} · semana del ${diaYMes(rango.desde)} al ${diaYMes(rango.hasta)}`;
+  const titulo = nombre => `${nombre}, semana del ${diaYMes(rango.desde)} al ${diaYMes(rango.hasta)}`;
 
   document.getElementById('elegirSemana').addEventListener('click', evento => {
     const boton = evento.target.closest('[data-semanas]');
@@ -877,7 +1068,7 @@ function iniciar() {
   render.activar();
 
   document.getElementById('pie').textContent =
-    `Mission Control v${MISSION.version} · ${MISSION.empresa} es una empresa ficticia: todos los datos son de ejemplo y se guardan solo en este navegador.`;
+    `Mission Control v${MISSION.version}. ${MISSION.empresa} es una empresa ficticia: todos los datos son de ejemplo y se guardan solo en este navegador. Imagen de fondo generada con IA.`;
 }
 
 iniciar();
